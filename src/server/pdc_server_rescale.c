@@ -42,6 +42,7 @@
 #include "pdc_hash_table.h"
 #include "pdc_region.h"
 #include "pdc_server_region_transfer_metadata_query.h"
+#include "pdc_timing.h"
 #include "bulki.h"
 #include "bulki_serde.h"
 
@@ -2722,6 +2723,9 @@ PDC_Server_restart_elastic(int n_old, int n_new)
     FUNC_ENTER(NULL);
 
     perr_t ret_value = SUCCEED;
+#if defined(PDC_TIMING) || defined(ENABLE_MPI)
+    double start = MPI_Wtime();
+#endif
 
     if (n_old <= 0 || n_new <= 0)
         PGOTO_ERROR(FAIL, "Invalid server counts for elastic restart (n_old=%d, n_new=%d)", n_old, n_new);
@@ -2840,5 +2844,14 @@ PDC_Server_restart_elastic(int n_old, int n_new)
                  n_new);
 
 done:
+#ifdef PDC_TIMING
+    pdc_server_timings->PDCserver_restart += MPI_Wtime() - start;
+#endif
+#ifdef ENABLE_MPI
+    MPI_Barrier(MPI_COMM_WORLD);
+    if (!pdc_server_rank_g) {
+        LOG_INFO("total restart time = %lf\n", MPI_Wtime() - start);
+    }
+#endif
     FUNC_LEAVE(ret_value);
 }
