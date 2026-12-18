@@ -6506,8 +6506,10 @@ PDC_add_kvtag(pdcid_t obj_id, pdc_kvtag_t *kvtag, int is_cont)
     hg_atomic_set32(&atomic_work_todo_g, 1);
     PDC_Client_check_response(&send_context_g);
 
-    if (lookup_args.ret != 1)
+    if (lookup_args.ret != 1) {
+        ret_value = FAIL;
         LOG_ERROR("Add kvtag NOT successful, ret_value = %d\n", lookup_args.ret);
+    }
 
 done:
     HG_Destroy(metadata_add_kvtag_handle);
@@ -6531,16 +6533,20 @@ metadata_get_kvtag_rpc_cb(const struct hg_cb_info *callback_info)
         PGOTO_ERROR(ret_value, "Error with HG_Get_output");
     }
     client_lookup_args->ret = output.ret;
-    if (output.kvtag.name)
-        client_lookup_args->kvtag->name = strdup(output.kvtag.name);
-    client_lookup_args->kvtag->size = output.kvtag.size;
-    client_lookup_args->kvtag->type = output.kvtag.type;
-    if (output.kvtag.size > 0) {
-        client_lookup_args->kvtag->value = PDC_malloc(output.kvtag.size);
-        memcpy(client_lookup_args->kvtag->value, output.kvtag.value, output.kvtag.size);
+    /* Only copy the tag out of a successful response; on failure leave the
+     * zero-initialized kvtag untouched so callers never see stale fields. */
+    if (output.ret == 1) {
+        if (output.kvtag.name)
+            client_lookup_args->kvtag->name = strdup(output.kvtag.name);
+        client_lookup_args->kvtag->size = output.kvtag.size;
+        client_lookup_args->kvtag->type = output.kvtag.type;
+        if (output.kvtag.size > 0) {
+            client_lookup_args->kvtag->value = PDC_malloc(output.kvtag.size);
+            memcpy(client_lookup_args->kvtag->value, output.kvtag.value, output.kvtag.size);
+        }
+        else
+            client_lookup_args->kvtag->value = NULL;
     }
-    else
-        client_lookup_args->kvtag->value = NULL;
 
 done:
     hg_atomic_decr32(&atomic_work_todo_g);
@@ -6592,7 +6598,8 @@ PDC_get_kvtag(pdcid_t obj_id, char *tag_name, pdc_kvtag_t **kvtag, int is_cont)
     else
         PGOTO_ERROR(FAIL, "PDC_get_kvtag: invalid tag content");
 
-    *kvtag            = (pdc_kvtag_t *)PDC_malloc(sizeof(pdc_kvtag_t));
+    *kvtag            = (pdc_kvtag_t *)PDC_calloc(1, sizeof(pdc_kvtag_t));
+    lookup_args.ret   = -1;
     lookup_args.kvtag = *kvtag;
     hg_ret            = HG_Forward(metadata_get_kvtag_handle, metadata_get_kvtag_rpc_cb, &lookup_args, &in);
     if (hg_ret != HG_SUCCESS)
@@ -6602,10 +6609,18 @@ PDC_get_kvtag(pdcid_t obj_id, char *tag_name, pdc_kvtag_t **kvtag, int is_cont)
     hg_atomic_set32(&atomic_work_todo_g, 1);
     PDC_Client_check_response(&send_context_g);
 
-    if (lookup_args.ret != 1)
-        LOG_INFO("Get kvtag NOT successful ... ret_value = %d\n", lookup_args.ret);
+    if (lookup_args.ret != 1) {
+        ret_value = FAIL;
+        LOG_ERROR("Get kvtag NOT successful, ret_value = %d\n", lookup_args.ret);
+    }
 
 done:
+    if (ret_value != SUCCEED && kvtag != NULL && *kvtag != NULL) {
+        /* Do not hand callers a half-filled tag on failure. */
+        (*kvtag)->name  = (char *)PDC_free((*kvtag)->name);
+        (*kvtag)->value = PDC_free((*kvtag)->value);
+        *kvtag          = (pdc_kvtag_t *)PDC_free(*kvtag);
+    }
     HG_Destroy(metadata_get_kvtag_handle);
 
     FUNC_LEAVE(ret_value);
@@ -6881,6 +6896,8 @@ PDCtag_delete(pdcid_t obj_id, char *tag_name, int is_cont)
         in.hash_value = PDC_get_hash_by_name(obj_prop->obj_info_pub->name);
     in.key = tag_name;
 
+    lookup_args.ret = -1;
+
     // reuse metadata_add_tag_rpc_cb here since it only checks the return value
     hg_ret = HG_Forward(metadata_del_kvtag_handle, metadata_add_tag_rpc_cb /*reuse*/, &lookup_args, &in);
     if (hg_ret != HG_SUCCESS)
@@ -6890,8 +6907,10 @@ PDCtag_delete(pdcid_t obj_id, char *tag_name, int is_cont)
     hg_atomic_set32(&atomic_work_todo_g, 1);
     PDC_Client_check_response(&send_context_g);
 
-    if (lookup_args.ret != 1)
-        LOG_INFO("del kvtag NOT successful ... ret_value = %d\n", lookup_args.ret);
+    if (lookup_args.ret != 1) {
+        ret_value = FAIL;
+        LOG_ERROR("Del kvtag NOT successful, ret_value = %d\n", lookup_args.ret);
+    }
 
 done:
     HG_Destroy(metadata_del_kvtag_handle);
