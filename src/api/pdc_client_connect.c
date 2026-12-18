@@ -6448,6 +6448,33 @@ PDC_Client_query_name_read_entire_obj_client_agg_cache_iter(int my_nobj, char **
     FUNC_LEAVE(ret_value);
 }
 
+/*
+ * Prefer the metadata home recorded on the object handle at create/open.
+ * Fall back to PDC_get_server_by_obj_id (home map / creation-rank) when the
+ * handle is not authoritative (local-only object, missing pub info, or an
+ * out-of-range server id). Containers have no metadata_server_id field.
+ */
+static uint32_t
+PDC_Client_server_id_for_obj_handle(struct _pdc_obj_info *obj_prop)
+{
+    FUNC_ENTER(NULL);
+
+    uint32_t              server_id;
+    struct pdc_obj_info * pub;
+
+    if (obj_prop == NULL || obj_prop->obj_info_pub == NULL)
+        FUNC_LEAVE(0);
+
+    pub = obj_prop->obj_info_pub;
+    if (pub->meta_id != 0 && pdc_server_num_g > 0 &&
+        pub->metadata_server_id < (uint32_t)pdc_server_num_g) {
+        FUNC_LEAVE(pub->metadata_server_id);
+    }
+
+    server_id = PDC_get_server_by_obj_id(pub->meta_id, pdc_server_num_g);
+    FUNC_LEAVE(server_id);
+}
+
 static perr_t
 PDC_add_kvtag(pdcid_t obj_id, pdc_kvtag_t *kvtag, int is_cont)
 {
@@ -6468,15 +6495,15 @@ PDC_add_kvtag(pdcid_t obj_id, pdc_kvtag_t *kvtag, int is_cont)
         meta_id       = obj_prop->obj_info_pub->meta_id;
         in.obj_id     = meta_id;
         in.hash_value = PDC_get_hash_by_name(obj_prop->obj_info_pub->name);
+        server_id     = PDC_Client_server_id_for_obj_handle(obj_prop);
     }
     else {
         cont_prop     = PDC_cont_get_info(obj_id);
         meta_id       = cont_prop->cont_info_pub->meta_id;
         in.obj_id     = meta_id;
         in.hash_value = PDC_get_hash_by_name(cont_prop->cont_info_pub->name);
+        server_id     = PDC_get_server_by_obj_id(meta_id, pdc_server_num_g);
     }
-
-    server_id = PDC_get_server_by_obj_id(meta_id, pdc_server_num_g);
 
     // Debug statistics for counting number of messages sent to each server.
     debug_server_id_count[server_id]++;
@@ -6575,15 +6602,16 @@ PDC_get_kvtag(pdcid_t obj_id, char *tag_name, pdc_kvtag_t **kvtag, int is_cont)
         meta_id       = obj_prop->obj_info_pub->meta_id;
         in.obj_id     = meta_id;
         in.hash_value = PDC_get_hash_by_name(obj_prop->obj_info_pub->name);
+        server_id     = PDC_Client_server_id_for_obj_handle(obj_prop);
     }
     else {
         cont_prop     = PDC_cont_get_info(obj_id);
         meta_id       = cont_prop->cont_info_pub->meta_id;
         in.obj_id     = meta_id;
         in.hash_value = PDC_get_hash_by_name(cont_prop->cont_info_pub->name);
+        server_id     = PDC_get_server_by_obj_id(meta_id, pdc_server_num_g);
     }
 
-    server_id = PDC_get_server_by_obj_id(meta_id, pdc_server_num_g);
     debug_server_id_count[server_id]++;
 
     if (PDC_Client_try_lookup_server(server_id, 0) != SUCCEED)
@@ -6871,13 +6899,13 @@ PDCtag_delete(pdcid_t obj_id, char *tag_name, int is_cont)
     if (is_cont) {
         cont_prop = PDC_cont_get_info(obj_id);
         meta_id   = cont_prop->cont_info_pub->meta_id;
+        server_id = PDC_get_server_by_obj_id(meta_id, pdc_server_num_g);
     }
     else {
-        obj_prop = PDC_obj_get_info(obj_id);
-        meta_id  = obj_prop->obj_info_pub->meta_id;
+        obj_prop  = PDC_obj_get_info(obj_id);
+        meta_id   = obj_prop->obj_info_pub->meta_id;
+        server_id = PDC_Client_server_id_for_obj_handle(obj_prop);
     }
-
-    server_id = PDC_get_server_by_obj_id(meta_id, pdc_server_num_g);
 
     debug_server_id_count[server_id]++;
 
