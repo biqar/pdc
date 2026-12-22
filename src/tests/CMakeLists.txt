@@ -224,6 +224,7 @@ set(SCRIPTS
   run_checkpoint_restart_mpi_test_with_prog_param.sh
   run_elastic_checkpoint_restart_mpi_test_with_prog_param.sh
   smoke_elastic_server_restart.sh
+  benchmark_elastic_server_count.sh
 )
 
 foreach(script ${SCRIPTS})
