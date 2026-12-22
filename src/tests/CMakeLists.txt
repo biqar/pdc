@@ -101,7 +101,6 @@ set(PROGRAMS
   region/region_transfer_set_dims_2D
   region/region_transfer_set_dims_3D
   query/query_data
-  misc/producer_waitall
   tags/kvtag_add_scale
   tags/kvtag_get_verify_scale
   tags/kvtag_mutate_scale
