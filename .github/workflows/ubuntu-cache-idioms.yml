@@ -11,7 +11,7 @@ on:
 
 jobs:
   PDC:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
 
     steps:
@@ -23,9 +23,9 @@ jobs:
       - name: Build PDC with IDIOMS
         run: |
           mkdir build && cd build
-          cmake ../ -DBUILD_MPI_TESTING=ON -DBUILD_SHARED_LIBS=ON -DPDC_ENABLE_IDIOMS=ON -DPDC_SERVER_CACHE=ON -DBUILD_TESTING=ON -DPDC_ENABLE_MPI=ON -DCMAKE_C_COMPILER=mpicc -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake ../ -DBUILD_MPI_TESTING=ON -DBUILD_SHARED_LIBS=ON -DPDC_ENABLE_IDIOMS=ON -DPDC_SERVER_CACHE=ON -DBUILD_TESTING=ON -DPDC_ENABLE_MPI=ON -DCMAKE_C_COMPILER=mpicc -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DHDF5_PREFER_PARALLEL=OFF -DHDF5_ROOT=/usr/lib/x86_64-linux-gnu/hdf5/serial
           make -j2
 
       - name: Test PDC
         working-directory: build
-        run: ctest -L serial --output-on-failure
+        run: ctest -L serial --output-on-failure --no-tests=error

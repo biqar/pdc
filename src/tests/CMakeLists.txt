@@ -106,6 +106,7 @@ set(PROGRAMS
   tags/kvtag_get_verify_scale
   tags/kvtag_mutate_scale
   tags/kvtag_verify_mutated_scale
+  misc/pdc_export_checkpoint_seed
 )
 
 # TODO: Check if import_vpic.c is needed. If yes, we have to add the following :
@@ -134,12 +135,40 @@ foreach(program ${PROGRAMS})
   endif()
 endforeach()
 
+# HDF5 verifier for pdc_export checkpoint round-trip (does not need libpdc).
+# Prefer serial HDF5: with CMAKE_C_COMPILER=mpicc, FindHDF5 may probe parallel
+# HDF5 via MPI and hang on some CI runners (e.g. GitHub AWS).
+if(NOT DEFINED HDF5_PREFER_PARALLEL)
+  set(HDF5_PREFER_PARALLEL OFF)
+endif()
+if(NOT HDF5_ROOT AND NOT DEFINED ENV{HDF5_ROOT})
+  if(EXISTS "/usr/lib/x86_64-linux-gnu/hdf5/serial")
+    set(HDF5_ROOT "/usr/lib/x86_64-linux-gnu/hdf5/serial")
+  endif()
+endif()
+find_package(HDF5 MODULE COMPONENTS C)
+if(NOT HDF5_FOUND)
+  find_package(HDF5 NO_MODULE NAMES hdf5 COMPONENTS C shared)
+  if(HDF5_FOUND)
+    set(HDF5_LIBRARIES ${HDF5_LIBRARIES} hdf5-shared)
+    set(HDF5_INCLUDE_DIRS ${HDF5_INCLUDE_DIRS} ${HDF5_INCLUDE_DIR})
+  endif()
+endif()
+if(HDF5_FOUND)
+  add_executable(pdc_export_checkpoint_verify misc/pdc_export_checkpoint_verify.c)
+  target_include_directories(pdc_export_checkpoint_verify PRIVATE ${HDF5_INCLUDE_DIRS})
+  target_link_libraries(pdc_export_checkpoint_verify ${HDF5_LIBRARIES})
+else()
+  message(WARNING "HDF5 not found; pdc_export_checkpoint test will be skipped.")
+endif()
+
 if(BUILD_MPI_TESTING)
   set(MPI_PROGRAMS
     tags/kvtag_range_query_scale
     tags/kvtag_affix_query_scale
     tags/kvtag_add_get_benchmark
     tags/kvtag_add_get_scale
+    misc/producer_waitall
   )
 
 if(PDC_ENABLE_IDIOMS)
@@ -225,6 +254,9 @@ set(SCRIPTS
   run_elastic_checkpoint_restart_mpi_test_with_prog_param.sh
   smoke_elastic_server_restart.sh
   benchmark_elastic_server_count.sh
+  run_checkpoint_then_tool_test.sh
+  pdc_ls_checkpoint_verify.sh
+  run_checkpoint_export_test.sh
 )
 
 foreach(script ${SCRIPTS})
@@ -327,6 +359,10 @@ add_test(NAME read_obj_int16   WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTOR
 add_test(NAME read_obj_int8    WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_test.sh ./read_obj o 1 int8)
 add_test(NAME vpicio_bdcats_transfer_request    WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_multiple_test.sh ./vpicio ./bdcats)
 add_test(NAME kvtag_checkpoint_restart          WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_checkpoint_restart_test_with_prog_param.sh "./kvtag_add_scale 1000 100" "./kvtag_get_verify_scale 1000 100")
+add_test(NAME pdc_ls_checkpoint                 WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_checkpoint_then_tool_test.sh "./obj_put_data" "./pdc_ls_checkpoint_verify.sh")
+if(HDF5_FOUND)
+  add_test(NAME pdc_export_checkpoint           WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_checkpoint_export_test.sh "./pdc_export_checkpoint_seed" "./pdc_export pdc_tmp -f hdf5" "./pdc_export_checkpoint_verify")
+endif()
 
 
 set_tests_properties(pdc_init           PROPERTIES LABELS serial)
@@ -400,6 +436,10 @@ set_tests_properties(read_obj_int16    PROPERTIES LABELS serial)
 set_tests_properties(read_obj_int8     PROPERTIES LABELS serial)
 set_tests_properties(vpicio_bdcats_transfer_request      PROPERTIES LABELS serial)
 set_tests_properties(kvtag_checkpoint_restart      PROPERTIES LABELS serial)
+set_tests_properties(pdc_ls_checkpoint             PROPERTIES LABELS serial)
+if(HDF5_FOUND)
+  set_tests_properties(pdc_export_checkpoint       PROPERTIES LABELS serial)
+endif()
 
 if(BUILD_MPI_TESTING)
     add_test(NAME read_obj_shared_int WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND mpi_test.sh ./read_obj_shared ${MPI_RUN_CMD} 4 6 o 1 int)
