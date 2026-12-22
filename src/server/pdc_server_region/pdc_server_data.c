@@ -110,6 +110,7 @@ fill_storage_path(char *storage_location, pdcid_t obj_id)
     char *user_specified_data_path = getenv("PDC_DATA_LOC");
 
     data_path = (char *)safe_data_path(user_specified_data_path, safe_data_path(getenv("SCRATCH"), "."));
+    // note: File paths include server rank
     // Data path prefix will be $SCRATCH/pdc_data/$obj_id/
     snprintf(storage_location, ADDR_MAX, "%s/pdc_data/%" PRIu64 "/server%d/s%04d.bin", data_path, obj_id,
              pdc_server_rank_g, pdc_server_rank_g);
@@ -117,6 +118,7 @@ fill_storage_path(char *storage_location, pdcid_t obj_id)
 
 #ifdef ENABLE_LUSTRE
     if (pdc_nost_per_file_g != 1)
+        // note: Lustre striping depends on pdc_server_size_g
         stripe_count = lustre_total_ost_g / pdc_server_size_g;
     else
         stripe_count = pdc_nost_per_file_g;
