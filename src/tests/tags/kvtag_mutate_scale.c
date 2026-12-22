@@ -144,7 +144,7 @@ main(int argc, char *argv[])
                  "(%d new tags)\n",
                  n_delete, del_start, n_add, n_obj_orig, n_tag_add);
 
-    pdc = PDCinit("pdc");
+    pdc  = PDCinit("pdc");
     cont = PDCcont_open("c1", pdc);
     if (cont <= 0)
         PGOTO_ERROR(FAIL, "Failed to open container c1");

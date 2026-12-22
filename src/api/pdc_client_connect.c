@@ -6471,15 +6471,14 @@ PDC_Client_server_id_for_obj_handle(struct _pdc_obj_info *obj_prop)
 {
     FUNC_ENTER(NULL);
 
-    uint32_t              server_id;
-    struct pdc_obj_info * pub;
+    uint32_t             server_id;
+    struct pdc_obj_info *pub;
 
     if (obj_prop == NULL || obj_prop->obj_info_pub == NULL)
         FUNC_LEAVE(0);
 
     pub = obj_prop->obj_info_pub;
-    if (pub->meta_id != 0 && pdc_server_num_g > 0 &&
-        pub->metadata_server_id < (uint32_t)pdc_server_num_g) {
+    if (pub->meta_id != 0 && pdc_server_num_g > 0 && pub->metadata_server_id < (uint32_t)pdc_server_num_g) {
         FUNC_LEAVE(pub->metadata_server_id);
     }
 
