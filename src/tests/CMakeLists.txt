@@ -104,6 +104,8 @@ set(PROGRAMS
   misc/producer_waitall
   tags/kvtag_add_scale
   tags/kvtag_get_verify_scale
+  tags/kvtag_mutate_scale
+  tags/kvtag_verify_mutated_scale
 )
 
 # TODO: Check if import_vpic.c is needed. If yes, we have to add the following :
