@@ -95,8 +95,8 @@ main(int argc, char *argv[])
     MPI_Comm_size(MPI_COMM_WORLD, &proc_num);
     MPI_Comm_rank(MPI_COMM_WORLD, &my_rank);
 #else
-    proc_num = 1;
-    my_rank  = 0;
+    proc_num             = 1;
+    my_rank              = 0;
 #endif
 
     if (argc < 6) {
@@ -138,7 +138,7 @@ main(int argc, char *argv[])
         LOG_INFO("Verify mutated: kept=%d deleted=%d added=%d (tags kept=%d new=%d)\n", n_kept, n_delete,
                  n_add, n_tag_orig, n_tag_add);
 
-    pdc = PDCinit("pdc");
+    pdc  = PDCinit("pdc");
     cont = PDCcont_open("c1", pdc);
     if (cont <= 0)
         PGOTO_ERROR(FAIL, "Failed to open container c1");
@@ -165,8 +165,8 @@ main(int argc, char *argv[])
 
         if (gidx < n_tag_orig) {
             value = NULL;
-            if (PDCobj_get_tag(obj_id, kvtag.name, (void *)&value, (void *)&value_type,
-                               (void *)&value_size) < 0) {
+            if (PDCobj_get_tag(obj_id, kvtag.name, (void *)&value, (void *)&value_type, (void *)&value_size) <
+                0) {
                 verified_fail++;
                 if (verified_fail <= 10)
                     LOG_ERROR("Failed to get tag from kept %s\n", obj_name);
@@ -221,8 +221,8 @@ main(int argc, char *argv[])
 
         if (my_add_s + i < n_tag_add) {
             value = NULL;
-            if (PDCobj_get_tag(obj_id, kvtag.name, (void *)&value, (void *)&value_type,
-                               (void *)&value_size) < 0) {
+            if (PDCobj_get_tag(obj_id, kvtag.name, (void *)&value, (void *)&value_type, (void *)&value_size) <
+                0) {
                 verified_fail++;
                 if (verified_fail <= 10)
                     LOG_ERROR("Failed to get tag from added %s\n", obj_name);
