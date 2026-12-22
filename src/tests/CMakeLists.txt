@@ -220,6 +220,8 @@ set(SCRIPTS
   run_checkpoint_restart_test.sh
   run_checkpoint_restart_test_with_prog_param.sh
   run_checkpoint_restart_mpi_test_with_prog_param.sh
+  run_elastic_checkpoint_restart_mpi_test_with_prog_param.sh
+  smoke_elastic_server_restart.sh
 )
 
 foreach(script ${SCRIPTS})
@@ -468,6 +470,9 @@ if(BUILD_MPI_TESTING)
     add_test(NAME vpicio_bdcats_mpi WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_multiple_mpi_test.sh ${MPI_RUN_CMD} 4 6 ./vpicio ./bdcats)
     add_test(NAME vpicio_mpi_small_cache WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND mpi_test.sh ./vpicio ${MPI_RUN_CMD} 1 16)
     add_test(NAME kvtag_checkpoint_restart_mpi WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_checkpoint_restart_mpi_test_with_prog_param.sh ${MPI_RUN_CMD} 2 4 "./kvtag_add_scale 1000 100" "./kvtag_get_verify_scale 1000 100")
+    add_test(NAME kvtag_elastic_scale_up_4_to_8 WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_elastic_checkpoint_restart_mpi_test_with_prog_param.sh ${MPI_RUN_CMD} 4 8 4 "./kvtag_add_scale 200 20" "./kvtag_get_verify_scale 200 20")
+    add_test(NAME kvtag_elastic_scale_down_8_to_4 WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_elastic_checkpoint_restart_mpi_test_with_prog_param.sh ${MPI_RUN_CMD} 8 4 4 "./kvtag_add_scale 200 20" "./kvtag_get_verify_scale 200 20")
+    add_test(NAME kvtag_elastic_same_n_4_to_4 WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} COMMAND run_elastic_checkpoint_restart_mpi_test_with_prog_param.sh ${MPI_RUN_CMD} 4 4 4 "./kvtag_add_scale 200 20" "./kvtag_get_verify_scale 200 20")
 
     set_tests_properties(read_obj_shared_int                  PROPERTIES LABELS "parallel;parallel_obj" )
     set_tests_properties(read_obj_shared_float                PROPERTIES LABELS "parallel;parallel_obj" )
@@ -540,4 +545,7 @@ if(BUILD_MPI_TESTING)
     set_tests_properties(obj_put_data_mpi                     PROPERTIES LABELS "parallel;parallel_obj" )
     set_tests_properties(obj_get_data_mpi                     PROPERTIES LABELS "parallel;parallel_obj" )
     set_tests_properties(kvtag_checkpoint_restart_mpi         PROPERTIES LABELS "parallel;parallel_checkpoint" )
+    set_tests_properties(kvtag_elastic_scale_up_4_to_8        PROPERTIES LABELS "parallel;parallel_checkpoint;elastic" )
+    set_tests_properties(kvtag_elastic_scale_down_8_to_4      PROPERTIES LABELS "parallel;parallel_checkpoint;elastic" )
+    set_tests_properties(kvtag_elastic_same_n_4_to_4          PROPERTIES LABELS "parallel;parallel_checkpoint;elastic" )
 endif()
